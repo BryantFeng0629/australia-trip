@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🇦🇺 澳大利亚之旅 · 悉尼 & 墨尔本</title>
+<link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdn.bootcdn.net/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{--ocean:#0077B6;--ocean-light:#00B4D8;--sand:#F4A261;--coral:#E76F51;--forest:#2D6A4F;--sky:#CAF0F8;--bg:#FAFAFA;--card:#FFF;--text:#1A1A2E;--text-light:#555;--border:#E0E0E0;--shadow:0 4px 20px rgba(0,0,0,.08);--radius:16px}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB',sans-serif;background:var(--bg);color:var(--text);line-height:1.7;overflow-x:hidden}
+  .hero{background:linear-gradient(135deg,var(--ocean) 0%,var(--ocean-light) 50%,#48CAE4 100%);color:#fff;padding:60px 24px 50px;text-align:center;position:relative;overflow:hidden}
+  .hero::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle,rgba(255,255,255,.05) 0%,transparent 60%);animation:pulse 8s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+  .hero h1{font-size:2.4em;font-weight:800;position:relative}
+  .hero .subtitle{font-size:1.1em;opacity:.9;margin-top:8px;position:relative}
+  .hero .meta{display:flex;justify-content:center;gap:12px;margin-top:24px;flex-wrap:wrap;position:relative}
+  .hero .meta-item{background:rgba(255,255,255,.15);backdrop-filter:blur(10px);padding:10px 16px;border-radius:30px;font-size:.88em;display:flex;align-items:center;gap:6px}
+  .nav-tabs{display:flex;justify-content:center;gap:6px;padding:14px 12px;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;flex-wrap:wrap}
+  .nav-tab{padding:8px 16px;border-radius:24px;border:none;background:0 0;color:var(--text-light);font-size:.88em;cursor:pointer;transition:all .3s;font-weight:500}
+  .nav-tab:hover{background:var(--sky);color:var(--ocean)}
+  .nav-tab.active{background:var(--ocean);color:#fff}
+  .container{max-width:820px;margin:0 auto;padding:0 20px}
+  .section{padding:36px 0;display:none}.section.active{display:block}
+  .section-title{font-size:1.5em;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:10px}
+  .overview-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px}
+  .overview-card{background:var(--card);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);text-align:center;transition:transform .3s}
+  .overview-card:hover{transform:translateY(-4px)}
+  .overview-card .icon{font-size:1.8em;margin-bottom:6px}
+  .overview-card .label{color:var(--text-light);font-size:.82em}
+  .overview-card .value{font-size:1.2em;font-weight:700;margin-top:4px}
+  .route-map{background:var(--card);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);margin-bottom:20px}
+  .route-steps{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .route-step{background:var(--sky);padding:8px 14px;border-radius:12px;font-weight:600;color:var(--ocean);font-size:.85em}
+  .route-arrow{color:var(--sand);font-size:1.3em}
+  .tips-box{background:linear-gradient(135deg,#FFF3E0,#FFF8E1);border-radius:var(--radius);padding:20px 24px;border-left:4px solid var(--sand)}
+  .tips-box h3{color:var(--sand);margin-bottom:10px}
+  .tips-box ul{list-style:none}
+  .tips-box li{padding:4px 0;padding-left:22px;position:relative;font-size:.9em}
+  .tips-box li::before{content:'💡';position:absolute;left:0}
+  .day-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:18px;overflow:hidden;transition:all .3s}
+  .day-header{padding:16px 20px;cursor:pointer;display:flex;align-items:center;gap:14px;transition:background .3s;user-select:none}
+  .day-header:hover{background:#F8F9FA}
+  .day-num{width:50px;height:50px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:700;flex-shrink:0}
+  .day-num .d{font-size:1.2em;line-height:1}.day-num .t{font-size:.55em;opacity:.85}
+  .day-info{flex:1}.day-info h3{font-size:1.02em;margin-bottom:2px}.day-info .date{color:var(--text-light);font-size:.82em}
+  .day-tag{font-size:.72em;padding:4px 10px;border-radius:20px;font-weight:600}
+  .tag-city{background:#E3F2FD;color:#1565C0}.tag-nature{background:#E8F5E9;color:#2E7D32}.tag-mix{background:#FFF3E0;color:#E65100}.tag-wine{background:#F3E5F5;color:#7B1FA2}
+  .day-arrow{font-size:1.1em;color:#BBB;transition:transform .3s}
+  .day-card.open .day-arrow{transform:rotate(180deg)}
+  .day-body{max-height:0;overflow:hidden;transition:max-height .4s ease}.day-card.open .day-body{max-height:3000px}
+  .day-content{padding:0 20px 20px}
+  .day-hero-wrap{width:100%;height:200px;border-radius:12px;margin-bottom:14px;overflow:hidden;position:relative}
+  .day-hero{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer;transition:transform .3s;position:relative;z-index:1}
+  .day-hero:hover{transform:scale(1.01)}
+  .day-hero-wrap::before{content:attr(data-emoji);position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:4em;z-index:0;opacity:.5}
+  .photo-gallery{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+  .photo-gallery>div{border-radius:10px;overflow:hidden;position:relative;min-height:80px}
+  .photo-gallery img{width:100%;height:130px;object-fit:cover;border-radius:10px;cursor:pointer;transition:transform .3s;position:relative;z-index:1}
+  .photo-gallery img:hover{transform:scale(1.03)}
+  .photo-caption{font-size:.73em;color:var(--text-light);text-align:center;margin-top:4px}
+  .timeline{position:relative;padding-left:28px}
+  .timeline::before{content:'';position:absolute;left:8px;top:0;bottom:0;width:2px;background:var(--border)}
+  .tl-item{position:relative;margin-bottom:16px}
+  .tl-item::before{content:'';position:absolute;left:-24px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--ocean-light);border:2px solid #fff;box-shadow:0 0 0 2px var(--ocean-light)}
+  .tl-time{font-size:.78em;color:var(--ocean);font-weight:600;margin-bottom:2px}
+  .tl-title{font-weight:600;margin-bottom:2px}
+  .tl-desc{font-size:.87em;color:var(--text-light)}
+  .tl-food{display:inline-block;background:#FFF3E0;padding:2px 10px;border-radius:8px;font-size:.76em;color:var(--coral);margin-top:4px}
+  .tl-highlight{display:inline-block;background:#E8F5E9;padding:2px 10px;border-radius:8px;font-size:.76em;color:var(--forest);margin-top:4px}
+  .budget-category{background:var(--card);border-radius:var(--radius);padding:20px 24px;box-shadow:var(--shadow);margin-bottom:14px}
+  .budget-cat-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .budget-cat-header h3{display:flex;align-items:center;gap:8px;font-size:1em}
+  .budget-cat-total{font-weight:700;color:var(--ocean);font-size:.95em}
+  .budget-bar{height:8px;background:#EEE;border-radius:4px;overflow:hidden;margin-bottom:10px}
+  .budget-bar-fill{height:100%;border-radius:4px;transition:width 1s ease}
+  .budget-detail{display:flex;justify-content:space-between;font-size:.87em;color:var(--text-light);padding:4px 0;border-bottom:1px dashed #EEE}
+  .budget-detail:last-child{border:none}
+  .budget-total-card{background:linear-gradient(135deg,var(--ocean),var(--ocean-light));color:#fff;border-radius:var(--radius);padding:28px;text-align:center;box-shadow:var(--shadow);margin-top:20px}
+  .budget-total-card .total-label{font-size:.9em;opacity:.9}
+  .budget-total-card .total-amount{font-size:2.2em;font-weight:800}
+  .budget-total-card .total-per{font-size:.85em;opacity:.8;margin-top:4px}
+  .hotel-card{background:var(--card);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);margin-bottom:14px;border-left:4px solid var(--ocean-light)}
+  .hotel-card h3{margin-bottom:6px;font-size:1em}
+  .hotel-card .hotel-meta{display:flex;gap:12px;flex-wrap:wrap;font-size:.83em;color:var(--text-light)}
+  .hotel-card .hotel-price{color:var(--coral);font-weight:700}
+  .hotel-card p{margin-top:6px;font-size:.83em;color:var(--text-light)}
+  .checklist-group{background:var(--card);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);margin-bottom:14px}
+  .checklist-group h3{margin-bottom:10px;display:flex;align-items:center;gap:8px;font-size:1em}
+  .check-item{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #F0F0F0;cursor:pointer;user-select:none}
+  .check-item:last-child{border:none}
+  .check-box{width:22px;height:22px;border-radius:6px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
+  .check-item.checked .check-box{background:var(--ocean);border-color:var(--ocean);color:#fff}
+  .check-item.checked .check-label{text-decoration:line-through;color:#AAA}
+  .lightbox{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.88);z-index:1000;justify-content:center;align-items:center;cursor:pointer}
+  .lightbox.show{display:flex}
+  .lightbox img{max-width:92%;max-height:88%;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,.4)}
+  .footer{text-align:center;padding:36px 20px;color:var(--text-light);font-size:.82em}
+  .bg-sydney{background:linear-gradient(135deg,#0077B6,#00B4D8)}
+  .bg-melbourne{background:linear-gradient(135deg,#2D6A4F,#52B788)}
+  .bg-gor{background:linear-gradient(135deg,#E76F51,#F4A261)}
+  .bg-hunter{background:linear-gradient(135deg,#7B1FA2,#BA68C8)}
+  .bg-whale{background:linear-gradient(135deg,#01579B,#0288D1)}
+  /* Map */
+  #trip-map{height:500px;border-radius:var(--radius);z-index:1}
+  .map-controls{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .map-btn{padding:6px 14px;border-radius:20px;border:2px solid var(--border);background:var(--card);font-size:.82em;cursor:pointer;transition:all .2s;font-weight:500;display:flex;align-items:center;gap:4px}
+  .map-btn:hover{border-color:var(--ocean-light);background:var(--sky)}
+  .map-btn.active{color:#fff;border-color:transparent}
+  .map-btn[data-day="all"].active{background:var(--text)}
+  .map-btn[data-day="1"].active{background:#0077B6}
+  .map-btn[data-day="2"].active{background:#7B1FA2}
+  .map-btn[data-day="3"].active{background:#01579B}
+  .map-btn[data-day="4"].active{background:#2D6A4F}
+  .map-btn[data-day="5"].active{background:#2D6A4F}
+  .map-btn[data-day="6"].active{background:#E76F51}
+  .map-btn[data-day="7"].active{background:#2D6A4F}
+  .map-legend{margin-top:14px;display:flex;gap:14px;flex-wrap:wrap;font-size:.8em;color:var(--text-light)}
+  .map-legend span{display:flex;align-items:center;gap:4px}
+  .map-legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+  .leaflet-popup-content-wrapper{border-radius:12px!important;box-shadow:0 4px 16px rgba(0,0,0,.15)!important}
+  .leaflet-popup-content{margin:10px 14px!important;font-family:inherit;line-height:1.5!important}
+  .popup-day{font-size:.72em;color:#fff;padding:2px 8px;border-radius:10px;display:inline-block;margin-bottom:4px}
+  .popup-title{font-weight:700;font-size:.95em;margin-bottom:2px}
+  .popup-desc{font-size:.82em;color:#666}
+  @media(max-width:600px){#trip-map{height:380px}}
+  @media(max-width:600px){.hero h1{font-size:1.7em}.overview-grid{grid-template-columns:1fr}.nav-tabs{gap:3px}.nav-tab{padding:6px 12px;font-size:.78em}.photo-gallery{grid-template-columns:1fr}.photo-gallery img{height:170px}.day-hero-wrap{height:160px}}
+</style>
+</head>
+<body>
+<div class="lightbox" id="lightbox" onclick="this.classList.remove('show')"><img id="lightbox-img" src="" alt=""></div>
+
+<div class="hero">
+  <h1>🇦🇺 澳大利亚之旅</h1>
+  <div class="subtitle">悉尼 · 猎人谷 · 墨尔本 · 大洋路</div>
+  <div class="meta">
+    <div class="meta-item">📅 9.27 - 10.4</div>
+    <div class="meta-item">💑 6人 · 三对情侣</div>
+    <div class="meta-item">🌏 悉尼 → 墨尔本</div>
+    <div class="meta-item">💰 人均 ≈ ¥18,000</div>
+  </div>
+</div>
+
+<div class="nav-tabs">
+  <button class="nav-tab active" onclick="showSection('overview',this)">📋 总览</button>
+  <button class="nav-tab" onclick="showSection('map-section',this)">🗺️ 地图</button>
+  <button class="nav-tab" onclick="showSection('itinerary',this)">🗓️ 每日行程</button>
+  <button class="nav-tab" onclick="showSection('budget',this)">💰 预算</button>
+  <button class="nav-tab" onclick="showSection('hotel',this)">🏨 酒店</button>
+  <button class="nav-tab" onclick="showSection('checklist',this)">✅ 清单</button>
+</div>
+
+<div class="container">
+
+<!-- 总览 -->
+<div id="overview" class="section active">
+  <div class="overview-grid">
+    <div class="overview-card"><div class="icon">📅</div><div class="label">行程天数</div><div class="value">8天7晚</div></div>
+    <div class="overview-card"><div class="icon">💑</div><div class="label">出行人数</div><div class="value">6人 · 三对情侣</div></div>
+    <div class="overview-card"><div class="icon">🍷</div><div class="label">特色体验</div><div class="value">猎人谷 · 观鲸 · 袋鼠</div></div>
+    <div class="overview-card"><div class="icon">🌊</div><div class="label">自然风光</div><div class="value">大洋路包车</div></div>
+  </div>
+  <div class="route-map">
+    <h3>🗺️ 路线概览</h3>
+    <div class="route-steps">
+      <div class="route-step">✈️ 出发</div><div class="route-arrow">→</div>
+      <div class="route-step">🏙️ 悉尼 2晚</div><div class="route-arrow">→</div>
+      <div class="route-step">🍷 猎人谷·袋鼠</div><div class="route-arrow">→</div>
+      <div class="route-step">🐋 观鲸</div><div class="route-arrow">→</div>
+      <div class="route-step">✈️ 飞墨尔本</div><div class="route-arrow">→</div>
+      <div class="route-step">🏙️ 墨尔本 2晚</div><div class="route-arrow">→</div>
+      <div class="route-step">🌊 大洋路包车</div><div class="route-arrow">→</div>
+      <div class="route-step">🏙️ 墨尔本深度</div><div class="route-arrow">→</div>
+      <div class="route-step">✈️ 返程</div>
+    </div>
+  </div>
+  <div class="tips-box">
+    <h3>行前须知</h3>
+    <ul>
+      <li>9月底10月初是澳洲初春，气温 12-22°C，需带薄外套和防风衣</li>
+      <li>澳洲签证需提前办理（电子签 ETA），建议出发前 1-2 个月申请</li>
+      <li>观鲸季：5-11月是澳洲东海岸观鲸季，9月底正好赶上！Port Stephens 出发</li>
+      <li>猎人谷：悉尼以北2h车程，可参加一日游团或包车，含酒庄品酒+动物园袋鼠互动</li>
+      <li>大洋路包车：6人正好一辆7座商务车+司机，省心安全，约 ¥500-700/人</li>
+      <li>悉尼到墨尔本飞机约1.5h，6人建议提前订好内陆段机票</li>
+      <li>三人一间房（双床+加床）或两间房，酒店预算 ¥1000/人/晚 完全够用</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 地图 -->
+<div id="map-section" class="section">
+  <div class="section-title">🗺️ 行程地图</div>
+  <div class="map-controls" id="map-controls">
+    <button class="map-btn active" data-day="all" onclick="filterMap('all',this)">🌏 全部</button>
+    <button class="map-btn" data-day="1" onclick="filterMap(1,this)">D1 悉尼</button>
+    <button class="map-btn" data-day="2" onclick="filterMap(2,this)">D2 猎人谷</button>
+    <button class="map-btn" data-day="3" onclick="filterMap(3,this)">D3 观鲸</button>
+    <button class="map-btn" data-day="4" onclick="filterMap(4,this)">D4 墨尔本</button>
+    <button class="map-btn" data-day="5" onclick="filterMap(5,this)">D5 墨尔本</button>
+    <button class="map-btn" data-day="6" onclick="filterMap(6,this)">D6 大洋路</button>
+    <button class="map-btn" data-day="7" onclick="filterMap(7,this)">D7 自由</button>
+  </div>
+  <div id="trip-map"></div>
+  <div class="map-legend">
+    <span><i style="background:#0077B6"></i> D1 悉尼城市</span>
+    <span><i style="background:#7B1FA2"></i> D2 猎人谷</span>
+    <span><i style="background:#01579B"></i> D3 观鲸</span>
+    <span><i style="background:#2D6A4F"></i> D4-5 墨尔本</span>
+    <span><i style="background:#E76F51"></i> D6 大洋路</span>
+  </div>
+</div>
+
+<!-- 每日行程 -->
+<div id="itinerary" class="section">
+
+  <!-- Day 1 -->
+  <div class="day-card" onclick="toggleDay(this)">
+    <div class="day-header">
+      <div class="day-num bg-sydney"><span class="d">01</span><span class="t">DAY</span></div>
+      <div class="day-info"><h3>抵达悉尼 · 环形码头漫步</h3><div class="date">9月27日 周六</div></div>
+      <span class="day-tag tag-city">城市</span><span class="day-arrow">▼</span>
+    </div>
+    <div class="day-body"><div class="day-content">
+      <div class="day-hero-wrap" data-emoji="🎭" style="background:linear-gradient(135deg,#0077B6,#48CAE4)"><img class="day-hero" src="https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?w=800&q=80" alt="悉尼歌剧院" onerror="this.style.display='none'" onclick="event.stopPropagation();openLightbox(this.src)"></div>
+      <div class="timeline">
+        <div class="tl-item"><div class="tl-time">下午</div><div class="tl-title">抵达悉尼，入住酒店</div><div class="tl-desc">建议住环形码头/达令港附近，步行可达各大景点</div></div>
+        <div class="tl-item"><div class="tl-time">16:00</div><div class="tl-title">环形码头 (Circular Quay)</div><div class="tl-desc">沿海滨步道漫步，远眺悉尼歌剧院和海港大桥</div></div>
+        <div class="tl-item"><div class="tl-time">17:30</div><div class="tl-title">岩石区 (The Rocks)</div><div class="tl-desc">悉尼最古老的街区，周末有集市，特色酒吧和餐厅</div></div>
+        <div class="tl-item"><div class="tl-time">19:00</div><div class="tl-title">晚餐 · 悉尼鱼市场</div><div class="tl-desc">Sydney Fish Market 品尝新鲜生蚝、龙虾、刺身</div><span class="tl-food">🍽️ ① Fish Market 海鲜自选（生蚝龙虾）② The Rocks 的 Pancakes on the Rocks ③ 达令港 Nick's Seafood</span></div>
+        <div class="tl-item"><div class="tl-time">20:30</div><div class="tl-title">歌剧院夜景</div><div class="tl-desc">夜晚灯光璀璨，沿海港散步消食</div></div>
+      </div>
+      <div class="photo-gallery">
+        <div style="background:linear-gradient(135deg,#0077B6,#48CAE4)"><img src="https://images.unsplash.com/photo-1523482580672-f109ba8cb9be?w=400&q=80" alt="海港大桥" onerror="this.style.display='none'" onclick="openLightbox(this.src)"><div class="photo-caption">悉尼海港大桥</div></div>
+        <div style="background:linear-gradient(135deg,#E65100,#FFB74D)"><img src="https://images.unsplash.com/photo-1558985250-27a406d3c4e3?w=400&q=80" alt="鱼市场" onerror="this.style.display='none'" onclick="openLightbox(this.src)"><div class="photo-caption">悉尼鱼市场</div></div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Day 2 -->
+  <div class="day-card" onclick="toggleDay(this)">
+    <div class="day-header">
+      <div class="day-num bg-hunter"><span class="d">02</span><span class="t">DAY</span></div>
+      <div class="day-info"><h3>猎人谷酒庄 · 袋鼠亲密接触</h3><div class="date">9月28日 周日</div></div>
+      <span class="day-tag tag-wine">酒庄+动物</span><span class="day-arrow">▼</span>
+    </div>
+    <div class="day-body"><div class="day-content">
+      <div class="day-hero-wrap" data-emoji="🍷" style="background:linear-gradient(135deg,#7B1FA2,#CE93D8)"><img class="day-hero" src="https://images.unsplash.com/photo-1580060839136-3d93578c3e56?w=800&q=80" alt="猎人谷酒庄" onerror="this.style.display='none'" onclick="event.stopPropagation();openLightbox(this.src)"></div>
+      <div class="timeline">
+        <div class="tl-item"><div class="tl-time">08:00</div><div class="tl-title">出发前往猎人谷 (Hunter Valley)</div><div class="tl-desc">悉尼以北约2h车程，建议包车或参加一日游团（约 ¥400-600/人含午餐）</div></div>
+        <div class="tl-item"><div class="tl-time">10:00</div><div class="tl-title">Hunter Valley 酒庄品酒</div><div class="tl-desc">澳洲最古老的葡萄酒产区，品尝世界级 Semillon 和 Shiraz</div><span class="tl-highlight">🍷 含品酒体验</span></div>
+        <div class="tl-item"><div class="tl-time">12:00</div><div class="tl-title">午餐 · 酒庄餐厅</div><div class="tl-desc">葡萄园环绕中享用法式/澳式融合午餐</div><span class="tl-food">🍽️ ① 一日游团含午餐（通常含）② 酒庄餐厅 Bistro Tender ③ Muse Restaurant（湖畔用餐）</span></div>
+        <div class="tl-item"><div class="tl-time">14:00</div><div class="tl-title">Hunter Valley Zoo · 袋鼠互动</div><div class="tl-desc">亲手喂食袋鼠、抱考拉拍照（约 ¥150/人），近距离接触各种澳洲特有动物</div><span class="tl-highlight">🦘 袋鼠互动体验！</span></div>
+        <div class="tl-item"><div class="tl-time">15:30</div><div class="tl-title">更多酒庄 / 巧克力工厂</div><div class="tl-desc">还有奶酪工坊、巧克力工厂等特色体验</div></div>
+        <div class="tl-item"><div class="tl-time">17:00</div><div class="tl-title">返回悉尼</div><div class="tl-desc">约2h车程回到悉尼</div></div>
+        <div class="tl-item"><div class="tl-time">19:30</div><div class="tl-title">晚餐 · 达令港</div><div class="tl-desc">海港边用餐，推荐 Spanish Bar & Restaurant</div><span class="tl-food">🍽️ ① Spanish Bar（岩石区牛排）② The Glenmore（屋顶酒吧看海港）③ Pancakes on the Rocks</span></div>
+      </div>
+      <div class="photo-gallery">
+        <div style="background:linear-gradient(135deg,#7B1FA2,#CE93D8)"><img src="https://images.unsplash.com/photo-1548919973-5cef591cdbc9?w=400&q=80" alt="袋鼠" onerror="this.style.display='none'" onclick="openLightbox(this.src)"><div class="photo-caption">和袋鼠亲密接触 🦘</div></div>
+        <div style="background:linear-gradient(135deg,#4A148C,#AB47BC)"><img src="https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?w=400&q=80" alt="酒庄" onerror="this.style.display='none'" onclick="openLightbox(this.src)"><div class="photo-caption">猎人谷葡萄园 🍇</div></div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Day 3 -->
+  <div class="day-card" onclick="toggleDay(this)">
+    <div class="day-header">
+      <div class="day-num bg-whale"><span class="d">03</span><span class="t">DAY</span></div>
+      <div class="day-info"><h3>Port Stephens 观鲸 · 邦迪海滩</h3><div class="date">9月29日 周一</div></div>
+      <span class="day-tag tag-nature">观鲸+海滩</span><span class="day-arrow">▼</span>
+    </div>
+    <div class="day-body"><div class="day-content">
+      <div class="day-hero-wrap" data-emoji="🐋" style="background:linear-gradient(135deg,#01579B,#039BE5)"><img class="day-hero" src="https://images.unsplash.com/photo-1568430462989-44163eb1752f?w=800&q=80" alt="观鲸" onerror="this.style.display='none'" onclick="event.stopPropagation();openLightbox(this.src)"></div>
+      <div class="timeline">
+        <div class="tl-item"><div class="tl-time">06:30</div><div class="tl-title">出发前往 Port Stephens</div><div class="tl-desc">悉尼以北约2.5h，建议包车或参加观鲸一日游团（约 ¥500-700/人含游船）</div></div>
+        <div class="tl-item"><div class="tl-time">09:30</div><div class="tl-title">🐋 观鲸游船！</div><div class="tl-desc">9月底正值座头鲸迁徙季，观赏鲸鱼喷水、跃出水面的壮观场面！游船约2-3小时，99%概率看到鲸鱼</div><span class="tl-highlight">🐋 观鲸高光体验！</span></div>
+        <div class="tl-item"><div class="tl-time">12:30</div><div class="tl-title">Port Stephens 午餐 + 沙丘</div><div class="tl-desc">Nelson Bay 海边小镇午餐，可体验 Stockton 沙丘（沙漠与海洋交汇的奇景）</div><span class="tl-food">🍽️ ① Chris's Seafood（码头鲜虾）② d'Albora Hotel（海景餐厅）③ Nelson Bay 码头鱼薯</span></div>
+        <div class="tl-item"><div class="tl-time">15:00</div><div class="tl-title">返回悉尼</div><div class="tl-desc">约2.5h车程</div></div>
+        <div class="tl-item"><div class="tl-time">18:00</div><div class="tl-title">邦迪海滩 (Bondi Beach) 日落</div><div class="tl-desc">悉尼最著名的海滩，金色余晖洒在南太平洋上</div></div>
+        <div class="tl-item"><div class="tl-time">19:30</div><div class="tl-title">晚餐 · Bondi</div><div class="tl-desc">推荐 Icebergs Dining Room（悬崖上的餐厅，绝美海景）</div><span class="tl-food">🍽️ ① Icebergs（悬崖海景）② Bondi Trattoria（意式海鲜）③ The Bucket List（brunch风）</span></div>
+      </div>
+      <div class="photo-gallery">
+        <div style="background:linear-gradient(135deg,#01579B,#039BE5)"><img src="https://images.unsplash.com/photo-1568430462989-44163eb1752f?w=400&q=80" alt="鲸鱼" onerror="this.style.display='none'" onclick="openLightbox(this.src)"><div class="photo-caption">座头鲸迁徙 🐋</div></div>
+        <div style="background:linear-gradient(135deg,#E65100,#FFB74D)"><img src="https://images.unsplash.com/photo-1523482580672-f109ba8cb9be?w=400&q=80" alt="Bondi" onerror="this.style.display='none'" onclick="openLightbox(this.src)"><div class="photo-caption">邦迪海滩日落 🌅</div></div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Day 4 -->
+  <div class="day-card" onclick="toggleDay(this)">
+    <div class="day-header">
+      <div class="day-num bg-melbourne"><span class="d">04</span><span class="t">DAY</span></div>
+      <div class="day-info"><h3>飞墨尔本 · 城市探索</h3><div class="date">9月30日 周二</div></div>
+      <span class="day-tag tag-city">城市</span><span class="day-arrow">▼</span>
+    </div>
+    <div class="day-body"><div class="day-content">
+      <div class="day-hero-wrap" data-emoji="🎨" style="background:linear-gradient(135deg,#2D6A4F,#52B788)"><img class="day-hero" src="https://images.unsplash.com/photo-1514395462725-fb4566210144?w=800&q=80" alt="墨尔本" onerror="this.style.display='none'" onclick="event.stopPropagation();openLightbox(this.src)"></div>
+      <div class="timeline">
+        <div class="tl-item"><div class="tl-time">08:00</div><div class="tl-title">悉尼 → 墨尔本（飞机约1.5h）</div><div class="tl-desc">建议选早班机，6人同行记得一起值机</div></div>
+        <div class="tl-item"><div class="tl-time">11:00</div><div class="tl-title">入住酒店</div><div class="tl-desc">建议住 CBD / Southbank 区域</div></div>
+        <div class="tl-item"><div class="tl-time">12:00</div><div class="tl-title">弗林德斯街车站 (Flinders Street Station)</div><div class="tl-desc">墨尔本地标，黄色建筑+绿色穹顶，超适合拍照</div></div>
+        <div class="tl-item"><div class="tl-time">12:30</div><div class="tl-title">霍西尔巷道 (Hosier Lane) + 午餐</div><div class="tl-desc">世界著名涂鸦街，边逛边享受墨尔本咖啡文化</div><span class="tl-food">🍽️ ① Market Lane Coffee（精品咖啡）② Pidapipo（手工三明治）③ Supper Inn（粤式brunch）</span></div>
+        <div class="tl-item"><div class="tl-time">14:30</div><div class="tl-title">联邦广场 + NGV 美术馆</div><div class="tl-desc">墨尔本文化中心，NGV 常设展免费</div></div>
+        <div class="tl-item"><div class="tl-time">16:30</div><div class="tl-title">南岸步道 (Southbank)</div><div class="tl-desc">沿雅拉河漫步，河畔风光+城市天际线</div></div>
+        <div class="tl-item"><div class="tl-time">19:00</div><div class="tl-title">晚餐 · Southbank</div><div class="tl-desc">河畔餐厅</div><span class="tl-food">🍽️ ① Supernormal（亚洲fusion）② Riverland（河畔西餐）③ Cookie（东南亚风味）</span></div>
+      </div>
+      <div class="photo-gallery">
+        <div style="background:linear-gradient(135deg,#2D6A4F,#52B788)"><img src="https://images.unsplash.com/photo-1514395462725-fb4566210144?w=400&q=80" alt="涂鸦巷" onerror="this.style.display='none'" onclick="openLightbox(this.src)"><div class="photo-caption">墨尔本涂鸦巷 🎨</div></div>
+        <div style="background:linear-gradient(135deg,#1B5E20,#66BB6A)"><img src="https://images.unsplash.com/photo-1545044846-351ba102b6d5?w=400&q=80" alt="南岸" onerror="this.style.display='none'" onclick="openLightbox(this.src)"><div class="photo-caption">雅拉河畔夜景 🌃</div></div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Day 5 -->
+  <div class="day-card" onclick="toggleDay(this)">
+    <div class="day-header">
+      <div class="day-num bg-melbourne"><span class="d">05</span><span class="t">DAY</span></div>
+      <div class="day-info"><h3>墨尔本深度游 · 文艺与市场</h3><div class="date">10月1日 周三</div></div>
+      <span class="day-tag tag-mix">城市+自然</span><span class="day-arrow">▼</span>
+    </div>
+    <div class="day-body"><div class="day-content">
+      <div class="day-hero-wrap" data-emoji="🏖️" style="background:linear-gradient(135deg,#E65100,#FFB74D)"><img class="day-hero" src="https://images.unsplash.com/photo-1558005530-a7958896ec60?w=800&q=80" alt="Brighton Beach" onerror="this.style.display='none'" onclick="event.stopPropagation();openLightbox(this.src)"></div>
+      <div class="timeline">
+        <div class="tl-item"><div class="tl-time">08:00</div><div class="tl-title">维多利亚女王市场 (Queen Victoria Market)</div><div class="tl-desc">南半球最大露天市场（周三开放！），美食、鲜花、手工艺品</div></div>
+        <div class="tl-item"><div class="tl-time">10:00</div><div class="tl-title">墨尔本皇家植物园</div><div class="tl-desc">初春花开正盛，1万多种植物，免费入园</div></div>
+        <div class="tl-item"><div class="tl-time">12:00</div><div class="tl-title">午餐 · Fitzroy 区</div><div class="tl-desc">墨尔本最潮的街区</div><span class="tl-food">🍽️ ① Hardware Société（网红brunch）② Little Georges（法式早午餐）③ Industry Beans（精品咖啡+轻食）</span></div>
+        <div class="tl-item"><div class="tl-time">14:00</div><div class="tl-title">Brighton Beach 布莱顿海滩</div><div class="tl-desc">标志性彩色更衣小屋 (Bathing Boxes)，墨尔本必打卡！超出片</div></div>
+        <div class="tl-item"><div class="tl-time">16:30</div><div class="tl-title">St Kilda 海滩</div><div class="tl-desc">日落时分看防波堤野生小企鹅归巢（免费！）</div></div>
+        <div class="tl-item"><div class="tl-time">19:00</div><div class="tl-title">晚餐 · Lygon Street</div><div class="tl-desc">墨尔本"小意大利"</div><span class="tl-food">🍽️ ① DOC Pizza（那不勒斯披萨）② Il Solito Posto（手工意面）③ A1 Bakery（西班牙风味烘焙）</span></div>
+      </div>
+      <div class="photo-gallery">
+        <div style="background:linear-gradient(135deg,#E65100,#FFB74D)"><img src="https://images.unsplash.com/photo-1558005530-a7958896ec60?w=400&q=80" alt="Brighton" onerror="this.style.display='none'" onclick="openLightbox(this.src)"><div class="photo-caption">彩色小屋 Brighton Beach 🏖️</div></div>
+        <div style="background:linear-gradient(135deg,#263238,#546E7A)"><img src="https://images.unsplash.com/photo-1583037189850-1921ae7c6c22?w=400&q=80" alt="企鹅" onerror="this.style.display='none'" onclick="openLightbox(this.src)"><div class="photo-caption">St Kilda 小企鹅 🐧</div></div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Day 6 -->
+  <div class="day-card" onclick="toggleDay(this)">
+    <div class="day-header">
+      <div class="day-num bg-gor"><span class="d">06</span><span class="t">DAY</span></div>
+      <div class="day-info"><h3>大洋路包车一日游</h3><div class="date">10月2日 周四</div></div>
+      <span class="day-tag tag-nature">自然</span><span class="day-arrow">▼</span>
+    </div>
+    <div class="day-body"><div class="day-content">
+      <div class="day-hero-wrap" data-emoji="⛰️" style="background:linear-gradient(135deg,#E76F51,#FFAB91)"><img class="day-hero" src="https://images.unsplash.com/photo-1523368749954-4a31b4487429?w=800&q=80" alt="大洋路十二使徒岩" onerror="this.style.display='none'" onclick="event.stopPropagation();openLightbox(this.src)"></div>
+      <div class="timeline">
+        <div class="tl-item"><div class="tl-time">07:00</div><div class="tl-title">包车出发！大洋路</div><div class="tl-desc">6人包7座商务车+专业司机，约 ¥500-700/人，省心安全不用操心导航</div></div>
+        <div class="tl-item"><div class="tl-time">09:00</div><div class="tl-title">大洋路纪念拱门 (Memorial Arch)</div><div class="tl-desc">大洋路起点标志，打卡拍照</div></div>
+        <div class="tl-item"><div class="tl-time">10:00</div><div class="tl-title">安格尔西 (Anglesea)</div><div class="tl-desc">海边小镇，运气好能看到高尔夫球场上晒太阳的野生袋鼠</div></div>
+        <div class="tl-item"><div class="tl-time">11:00</div><div class="tl-title">阿波罗湾 (Apollo Bay)</div><div class="tl-desc">宁静的海湾小镇，稍作休息喝杯咖啡</div></div>
+        <div class="tl-item"><div class="tl-time">12:00</div><div class="tl-title">午餐 · Apollo Bay</div><div class="tl-desc">推荐 Chris's Beacon Point Restaurant</div><span class="tl-food">🍽️ ① Chris's Beacon Point（悬崖餐厅）② Apollo Bay Hotel（海鲜pub）③ Chris's Seafood Cafe（码头简餐）</span></div>
+        <div class="tl-item"><div class="tl-time">14:00</div><div class="tl-title">⭐ 十二使徒岩 (Twelve Apostles)</div><div class="tl-desc">大洋路灵魂景点！巨大石灰岩柱矗立南大洋中，气势磅礴</div></div>
+        <div class="tl-item"><div class="tl-time">15:00</div><div class="tl-title">洛克阿德峡谷 (Loch Ard Gorge)</div><div class="tl-desc">壮观海蚀峡谷，有沉船历史故事，非常浪漫</div></div>
+        <div class="tl-item"><div class="tl-time">15:30</div><div class="tl-title">伦敦拱门 (London Arch) · 洞穴湾</div><div class="tl-desc">沿途更多海蚀奇观，每一个都值得驻足</div></div>
+        <div class="tl-item"><div class="tl-time">17:00</div><div class="tl-title">返回墨尔本</div><div class="tl-desc">内陆高速约3.5h，包车直达酒店</div></div>
+        <div class="tl-item"><div class="tl-time">20:30</div><div class="tl-title">告别晚餐 · 墨尔本 CBD</div><div class="tl-desc">最后一晚犒劳自己！推荐 Chin Chin</div><span class="tl-food">🍽️ ① Chin Chin（泰式fusion）② HuTong Dumpling Bar（火锅饺子）③ Supernormal（亚洲创意菜）</span></div>
+      </div>
+      <div class="photo-gallery">
+        <div style="background:linear-gradient(135deg,#E76F51,#FFAB91)"><img src="https://images.unsplash.com/photo-1523368749954-4a31b4487429?w=400&q=80" alt="十二使徒岩" onerror="this.style.display='none'" onclick="openLightbox(this.src)"><div class="photo-caption">十二使徒岩 ⛰️</div></div>
+        <div style="background:linear-gradient(135deg,#006064,#00ACC1)"><img src="https://images.unsplash.com/photo-1580058486448-2883a833e836?w=400&q=80" alt="大洋路" onerror="this.style.display='none'" onclick="openLightbox(this.src)"><div class="photo-caption">大洋路海岸线 🌊</div></div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Day 7 -->
+  <div class="day-card" onclick="toggleDay(this)">
+    <div class="day-header">
+      <div class="day-num bg-melbourne"><span class="d">07</span><span class="t">DAY</span></div>
+      <div class="day-info"><h3>墨尔本自由活动 · 购物扫货</h3><div class="date">10月3日 周五</div></div>
+      <span class="day-tag tag-city">城市</span><span class="day-arrow">▼</span>
+    </div>
+    <div class="day-body"><div class="day-content">
+      <div class="day-hero-wrap" data-emoji="🛍️" style="background:linear-gradient(135deg,#2D6A4F,#81C784)"><img class="day-hero" src="https://images.unsplash.com/photo-1531973555714-820a06826222?w=800&q=80" alt="墨尔本购物" onerror="this.style.display='none'" onclick="event.stopPropagation();openLightbox(this.src)"></div>
+      <div class="timeline">
+        <div class="tl-item"><div class="tl-time">上午</div><div class="tl-title">自由活动时间！</div><div class="tl-desc">可以睡到自然醒，按自己节奏安排</div></div>
+        <div class="tl-item"><div class="tl-time">10:00</div><div class="tl-title">选项A：Chapel Road 购物街</div><div class="tl-desc">从奢侈品到独立设计师品牌，买买买！</div></div>
+        <div class="tl-item"><div class="tl-time">10:00</div><div class="tl-title">选项B：DFO South Wharf 奥特莱斯</div><div class="tl-desc">大牌折扣店，UGG / Aesop / 绵羊油等澳洲特产</div></div>
+        <div class="tl-item"><div class="tl-time">10:00</div><div class="tl-title">选项C：Yarra Valley 热气球</div><div class="tl-desc">清晨热气球俯瞰葡萄园（需提前预约，约 ¥2000/人）</div></div>
+        <div class="tl-item"><div class="tl-time">12:30</div><div class="tl-title">午餐 · 各自探索</div><div class="tl-desc">推荐 Hardware Société 或 QVM 小吃</div><span class="tl-food">🍽️ ① Hardware Société（网红brunch）② QVM 市场小吃（生蚝汉堡）③ Lune Croissanterie（世界最佳可颂）</span></div>
+        <div class="tl-item"><div class="tl-time">14:00</div><div class="tl-title">墨尔本博物馆 / 涂鸦巷补拍</div><div class="tl-desc">或者在南岸河边喝下午茶，享受最后的墨尔本时光</div></div>
+        <div class="tl-item"><div class="tl-time">19:00</div><div class="tl-title">告别晚宴 🥂</div><div class="tl-desc">六个人的旅行！找个好餐厅好好庆祝，推荐 Rockpool Bar & Grill</div><span class="tl-food">🍽️ ① Rockpool Bar & Grill（顶级牛排）② Attica（澳洲fine dining）③ Ezard's（创意澳洲菜）</span></div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Day 8 -->
+  <div class="day-card" onclick="toggleDay(this)">
+    <div class="day-header">
+      <div class="day-num bg-melbourne"><span class="d">08</span><span class="t">DAY</span></div>
+      <div class="day-info"><h3>返程回家 ✈️</h3><div class="date">10月4日 周六</div></div>
+      <span class="day-tag tag-city">返程</span><span class="day-arrow">▼</span>
+    </div>
+    <div class="day-body"><div class="day-content">
+      <div class="timeline">
+        <div class="tl-item"><div class="tl-time">上午</div><div class="tl-title">最后的购物时间</div><div class="tl-desc">CBD 的 Emporium / Melbourne Central 买手信：澳洲绵羊油、蜂蜜、UGG</div></div>
+        <div class="tl-item"><div class="tl-time">12:00</div><div class="tl-title">前往墨尔本机场</div><div class="tl-desc">SkyBus 从南十字星车站出发，约30分钟</div></div>
+        <div class="tl-item"><div class="tl-time">下午</div><div class="tl-title">✈️ 墨尔本 → 回家</div><div class="tl-desc">带着满满的回忆回家啦～🇦🇺</div></div>
+      </div>
+    </div></div>
+  </div>
+
+</div><!-- end itinerary -->
+
+<!-- 预算 -->
+<div id="budget" class="section">
+  <div class="budget-category">
+    <div class="budget-cat-header"><h3>✈️ 机票</h3><span class="budget-cat-total">¥10,000 - 11,500/人</span></div>
+    <div class="budget-bar"><div class="budget-bar-fill" style="width:55%;background:var(--ocean)"></div></div>
+    <div class="budget-detail"><span>国际往返机票（国内出发）</span><span>¥9,000 - 10,000</span></div>
+    <div class="budget-detail"><span>悉尼 → 墨尔本 内陆航班</span><span>¥500 - 800</span></div>
+    <div class="budget-detail"><span>机场交通（SkyBus等）</span><span>¥200 - 300</span></div>
+  </div>
+  <div class="budget-category">
+    <div class="budget-cat-header"><h3>🏨 住宿（7晚）</h3><span class="budget-cat-total">¥7,000/人</span></div>
+    <div class="budget-bar"><div class="budget-bar-fill" style="width:40%;background:var(--coral)"></div></div>
+    <div class="budget-detail"><span>悉尼 2晚（¥1,000/人/晚）</span><span>¥2,000</span></div>
+    <div class="budget-detail"><span>墨尔本 5晚（¥1,000/人/晚）</span><span>¥5,000</span></div>
+    <div class="budget-detail"><span>三人一间或两间房，每间 ¥2,000-3,000/晚</span><span>4星酒店 / Airbnb</span></div>
+  </div>
+  <div class="budget-category">
+    <div class="budget-cat-header"><h3>🎫 活动 & 日游</h3><span class="budget-cat-total">¥2,500 - 3,500/人</span></div>
+    <div class="budget-bar"><div class="budget-bar-fill" style="width:22%;background:var(--forest)"></div></div>
+    <div class="budget-detail"><span>猎人谷一日游（含品酒+午餐+动物园）</span><span>¥400 - 600</span></div>
+    <div class="budget-detail"><span>Port Stephens 观鲸一日游</span><span>¥500 - 700</span></div>
+    <div class="budget-detail"><span>大洋路包车（6人分摊商务车+司机）</span><span>¥500 - 700</span></div>
+    <div class="budget-detail"><span>歌剧院导览 / 其他景点门票</span><span>¥200 - 400</span></div>
+    <div class="budget-detail"><span>考拉合影</span><span>¥150</span></div>
+    <div class="budget-detail"><span>公共交通（Opal/Myki卡）</span><span>¥300 - 400</span></div>
+  </div>
+  <div class="budget-category">
+    <div class="budget-cat-header"><h3>🍽️ 餐饮（8天）</h3><span class="budget-cat-total">¥2,500 - 3,500/人</span></div>
+    <div class="budget-bar"><div class="budget-bar-fill" style="width:20%;background:var(--sand)"></div></div>
+    <div class="budget-detail"><span>早餐（咖啡+brunch）</span><span>¥50-80/天</span></div>
+    <div class="budget-detail"><span>午餐</span><span>¥100-150/天</span></div>
+    <div class="budget-detail"><span>晚餐</span><span>¥200-300/天</span></div>
+    <div class="budget-detail"><span>零食饮料</span><span>¥50/天</span></div>
+  </div>
+  <div class="budget-total-card">
+    <div class="total-label">💰 人均总预算（约）</div>
+    <div class="total-amount">¥18,000 - 22,000</div>
+    <div class="total-per">机票占大头，提前订能省不少！</div>
+  </div>
+</div>
+
+<!-- 酒店 -->
+<div id="hotel" class="section">
+  <div class="section-title">🏨 住宿区域推荐</div>
+
+  <h3 style="margin-bottom:14px;color:var(--ocean)">📍 悉尼（2晚 · 9.27-9.28）</h3>
+  <div class="hotel-card">
+    <h3>⭐ 首选：环形码头 / 岩石区一带</h3>
+    <div class="hotel-meta"><span>📍 地图位置：悉尼港北岸，歌剧院旁边</span></div>
+    <p>步行可达歌剧院、海港大桥、岩石区，坐船去鱼市场也方便。D1、D2、D3 的出发/返回都经过这里，住这里最省心</p>
+    <div class="hotel-meta" style="margin-top:8px"><span>⭐ 4星酒店 / Airbnb</span><span class="hotel-price">≈ ¥1,600-2,400/间/晚</span></div>
+  </div>
+  <div class="hotel-card">
+    <h3>备选：达令港 / 海港南区</h3>
+    <div class="hotel-meta"><span>📍 地图位置：环形码头往南步行10分钟</span></div>
+    <p>同样很方便，餐厅选择多，夜景好，价格可能稍便宜</p>
+    <div class="hotel-meta" style="margin-top:8px"><span>⭐ 4星酒店 / Airbnb</span><span class="hotel-price">≈ ¥1,400-2,000/间/晚</span></div>
+  </div>
+
+  <h3 style="margin:24px 0 14px;color:var(--forest)">📍 墨尔本（5晚 · 9.30-10.4）</h3>
+  <div class="hotel-card" style="border-left-color:var(--sand);background:linear-gradient(135deg,#FFF8E1,#FFFDE7)">
+    <h3>✨ 特别推荐：1晚 好看的民宿大House</h3>
+    <div class="hotel-meta"><span>📍 推荐区域：Brighton / St Kilda 海边 或 Southbank 河景</span></div>
+    <p>6个人包一栋漂亮的别墅/大公寓！有花园、大客厅、落地窗，晚上一起在客厅喝酒聊天，比分开住酒店有意思多了。在 Airbnb 上搜「Brighton beach house」或「Southbank luxury apartment」，选评分 4.8+ 的整套房源</p>
+    <div class="hotel-meta" style="margin-top:8px"><span>🏡 整套别墅/大公寓</span><span class="hotel-price">≈ ¥2,000-3,500/间/晚（6人分摊很划算）</span></div>
+    <p style="margin-top:6px;font-size:.82em;color:var(--forest)">💡 建议安排在 D4（到达当晚）或 D6（大洋路回来犒劳自己）住这晚</p>
+  </div>
+  <div class="hotel-card" style="border-left-color:var(--forest)">
+    <h3>其余 4晚：Southbank 南岸 / CBD 一带</h3>
+    <div class="hotel-meta"><span>📍 地图位置：雅拉河南岸 或 CBD 中心</span></div>
+    <p>沿河散步环境好，步行可达涂鸦巷、联邦广场、QVM 市场。D4 到达当天和 D5 市区游都在这附近，D7 购物也方便</p>
+    <div class="hotel-meta" style="margin-top:8px"><span>⭐ 4星酒店 / Airbnb</span><span class="hotel-price">≈ ¥1,200-1,800/间/晚</span></div>
+  </div>
+
+  <div class="tips-box" style="margin-top:20px">
+    <h3>订房建议</h3>
+    <ul>
+      <li>三对情侣各订一间大床房，预算 ¥2,000/间/晚 够住4星</li>
+      <li>特别推荐 1 晚在 Airbnb 上租整套漂亮别墅/大 House，6个人一起超棒</li>
+      <li>Booking / Agoda 比价普通酒店，Airbnb 找特色民宿</li>
+      <li>悉尼住 2 晚选环形码头附近，墨尔本住 5 晚选南岸或 CBD</li>
+      <li>具体酒店名在 Booking 上按区域筛选即可，评分 8.0+ 的都可以</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 清单 -->
+<div id="checklist" class="section">
+  <div class="section-title">✅ 出行清单</div>
+  <div class="checklist-group">
+    <h3>📄 证件 & 文件</h3>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">护照（有效期 > 6个月）</span></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">澳洲签证 / ETA</span></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">机票行程单打印</span></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">酒店预订确认单</span></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">旅行保险单</span></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">观鲸/猎人谷/大洋路 预订确认</span></div>
+  </div>
+  <div class="checklist-group">
+    <h3>💳 财务</h3>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">Visa / Mastercard 信用卡</span></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">适量澳元现金（建议 ¥2000 等值）</span></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">开通手机国际漫游 / 买澳洲电话卡</span></div>
+  </div>
+  <div class="checklist-group">
+    <h3>👕 衣物（初春 12-22°C）</h3>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">薄羽绒服 / 防风外套</span></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">长袖 T恤 + 薄毛衣</span></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">舒适步行鞋</span></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">泳衣（海滩可能用到）</span></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">墨镜 + 帽子（紫外线强！）</span></div>
+  </div>
+  <div class="checklist-group">
+    <h3>🔌 电子设备</h3>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">澳洲转换插头（三脚斜插）</span></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">充电宝</span></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">相机 / GoPro（观鲸必备！）</span></div>
+  </div>
+  <div class="checklist-group">
+    <h3>🧴 日用品</h3>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">防晒霜 SPF50+（澳洲紫外线很强）</span></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">常备药品（感冒药、肠胃药、创可贴）</span></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">晕船药（观鲸游船备用）</span></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">雨伞 / 雨衣</span></div>
+  </div>
+</div>
+
+</div><!-- end container -->
+
+<div class="footer">
+  <p>🇦🇺 悉尼 & 墨尔本 · 8天7晚 · 2025.9.27 - 10.4</p>
+  <p>三对情侣的澳洲初春之旅 ✈️</p>
+</div>
+
+<script>
+function showSection(id,btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function toggleDay(card){
+  const wasOpen=card.classList.contains('open');
+  document.querySelectorAll('.day-card').forEach(c=>c.classList.remove('open'));
+  if(!wasOpen)card.classList.add('open');
+}
+function toggleCheck(item){
+  item.classList.toggle('checked');
+  const box=item.querySelector('.check-box');
+  box.innerHTML=item.classList.contains('checked')?'✓':'';
+}
+function openLightbox(src){
+  document.getElementById('lightbox-img').src=src;
+  document.getElementById('lightbox').classList.add('show');
+}
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.querySelectorAll('.budget-bar-fill').forEach(b=>{const w=b.style.width;b.style.width='0';setTimeout(()=>b.style.width=w,100)})}})
+},{threshold:0.3});
+document.querySelectorAll('.budget-category').forEach(el=>obs.observe(el));
+
+/* ===== Interactive Map ===== */
+const COLORS={1:'#0077B6',2:'#7B1FA2',3:'#01579B',4:'#2D6A4F',5:'#2D6A4F',6:'#E76F51',7:'#2D6A4F'};
+const MARKERS=[
+  // Day 1 - Sydney City
+  {lat:-33.8613,lng:151.2117,day:1,name:'环形码头',desc:'Circular Quay · 到达后第一站',icon:'🏙️'},
+  {lat:-33.8587,lng:151.2080,day:1,name:'岩石区',desc:'The Rocks · 悉尼最古老街区',icon:'🏘️'},
+  {lat:-33.8675,lng:151.1993,day:1,name:'悉尼鱼市场',desc:'Fish Market · 晚餐吃海鲜！',icon:'🐟'},
+  {lat:-33.8568,lng:151.2153,day:1,name:'悉尼歌剧院',desc:'Opera House · 地标建筑',icon:'🎭'},
+  {lat:-33.8523,lng:151.2108,day:1,name:'海港大桥',desc:'Harbour Bridge · 夜景绝美',icon:'🌉'},
+  // Day 2 - Hunter Valley
+  {lat:-32.8297,lng:151.0989,day:2,name:'猎人谷酒庄',desc:'Hunter Valley · 品酒+美食',icon:'🍷'},
+  {lat:-32.8150,lng:151.1150,day:2,name:'Hunter Valley Zoo',desc:'袋鼠互动+抱考拉 🦘',icon:'🦘'},
+  // Day 3 - Port Stephens & Bondi
+  {lat:-32.7147,lng:152.1047,day:3,name:'Port Stephens',desc:'观鲸游船出发地 🐋',icon:'🐋'},
+  {lat:-32.7267,lng:152.0800,day:3,name:'Nelson Bay',desc:'海边小镇午餐',icon:'⚓'},
+  {lat:-33.8908,lng:151.2743,day:3,name:'邦迪海滩',desc:'Bondi Beach · 日落 🌅',icon:'🏖️'},
+  // Day 4 - Melbourne City
+  {lat:-37.8183,lng:144.9671,day:4,name:'弗林德斯街车站',desc:'Flinders Street · 黄色地标',icon:'🚉'},
+  {lat:-37.8199,lng:144.9656,day:4,name:'霍西尔巷道',desc:'Hosier Lane · 涂鸦街 🎨',icon:'🎨'},
+  {lat:-37.8231,lng:144.9691,day:4,name:'联邦广场',desc:'Federation Square + NGV',icon:'🏛️'},
+  {lat:-37.8210,lng:144.9650,day:4,name:'南岸步道',desc:'Southbank · 雅拉河畔',icon:'🌿'},
+  // Day 5 - Melbourne Deep
+  {lat:-37.8076,lng:144.9568,day:5,name:'维多利亚女王市场',desc:'QVM · 南半球最大露天市场',icon:'🛒'},
+  {lat:-37.8288,lng:144.9785,day:5,name:'皇家植物园',desc:'初春花开正盛 🌸',icon:'🌺'},
+  {lat:-37.9083,lng:144.9877,day:5,name:'Brighton Beach',desc:'彩色更衣小屋 🏖️',icon:'🏠'},
+  {lat:-37.8676,lng:144.9746,day:5,name:'St Kilda',desc:'海滩+野生小企鹅 🐧',icon:'🐧'},
+  // Day 6 - Great Ocean Road
+  {lat:-38.4500,lng:144.2833,day:6,name:'大洋路纪念拱门',desc:'Memorial Arch · 起点',icon:'🚗'},
+  {lat:-38.4000,lng:144.1833,day:6,name:'安格尔西',desc:'Anglesea · 野生袋鼠',icon:'🦘'},
+  {lat:-38.7589,lng:143.6717,day:6,name:'阿波罗湾',desc:'Apollo Bay · 咖啡休息站',icon:'☕'},
+  {lat:-38.6656,lng:143.1048,day:6,name:'十二使徒岩',desc:'Twelve Apostles · 必打卡！',icon:'⛰️'},
+  {lat:-38.6000,lng:143.0167,day:6,name:'洛克阿德峡谷',desc:'Loch Ard Gorge · 海蚀奇观',icon:'🏞️'},
+  {lat:-38.5833,lng:142.9833,day:6,name:'伦敦拱门',desc:'London Arch · 大自然的鬼斧神工',icon:'🪨'},
+  // Day 7 - Melbourne Free
+  {lat:-37.8140,lng:144.9632,day:7,name:'CBD 购物区',desc:'Emporium / DFO · 买买买',icon:'🛍️'},
+  {lat:-37.8045,lng:144.9720,day:7,name:'South Wharf',desc:'DFO 奥特莱斯',icon:'👟'},
+];
+
+const ROUTES={
+  1:[[-33.8613,151.2117],[-33.8587,151.2080],[-33.8675,151.1993],[-33.8568,151.2153],[-33.8523,151.2108]],
+  2:[[-33.8613,151.2117],[-32.8297,151.0989],[-32.8150,151.1150],[-33.8613,151.2117]],
+  3:[[-33.8613,151.2117],[-32.7147,152.1047],[-32.7267,152.0800],[-33.8908,151.2743]],
+  6:[[-37.8183,144.9671],[-38.4500,144.2833],[-38.4000,144.1833],[-38.7589,143.6717],[-38.6656,143.1048],[-38.6000,143.0167],[-38.5833,142.9833]]
+};
+
+let map,markerLayers={},routeLines={};
+
+function initMap(){
+  map=L.map('trip-map',{scrollWheelZoom:true}).setView([-33.8,149.5],5);
+  L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&style=8&scale=1&x={x}&y={y}&z={z}',{
+    subdomains:'1234',attribution:'&copy; 高德地图',maxZoom:18
+  }).addTo(map);
+
+  // Create markers by day
+  MARKERS.forEach(m=>{
+    if(!markerLayers[m.day])markerLayers[m.day]=[];
+    const color=COLORS[m.day];
+    const icon=L.divIcon({
+      className:'',
+      html:`<div style="width:32px;height:32px;border-radius:50%;background:${color};color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,.3);border:2px solid #fff;cursor:pointer">${m.icon}</div>`,
+      iconSize:[32,32],iconAnchor:[16,16],popupAnchor:[0,-18]
+    });
+    const marker=L.marker([m.lat,m.lng],{icon}).bindPopup(
+      `<div class="popup-day" style="background:${color}">Day ${m.day}</div><div class="popup-title">${m.icon} ${m.name}</div><div class="popup-desc">${m.desc}</div>`
+    );
+    markerLayers[m.day].push(marker);
+  });
+
+  // Create route lines
+  Object.keys(ROUTES).forEach(day=>{
+    const d=parseInt(day);
+    routeLines[d]=L.polyline(ROUTES[d],{color:COLORS[d],weight:3,opacity:0.6,dashArray:'8 6'}).addTo(map);
+  });
+
+  // Show all by default
+  showAllMarkers();
+}
+
+function showAllMarkers(){
+  Object.values(markerLayers).flat().forEach(m=>m.addTo(map));
+  Object.values(routeLines).forEach(l=>l.addTo(map));
+  map.fitBounds([[-38.8,142.5],[-32.5,152.5]],{padding:[30,30]});
+}
+
+function filterMap(day,btn){
+  document.querySelectorAll('.map-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  // Clear all
+  Object.values(markerLayers).flat().forEach(m=>map.removeLayer(m));
+  Object.values(routeLines).forEach(l=>map.removeLayer(l));
+
+  if(day==='all'){
+    showAllMarkers();
+    return;
+  }
+  // Show specific day
+  const d=parseInt(day);
+  if(markerLayers[d])markerLayers[d].forEach(m=>m.addTo(map));
+  if(routeLines[d])routeLines[d].addTo(map);
+
+  // Fit bounds to visible markers
+  if(markerLayers[d]&&markerLayers[d].length>0){
+    const group=L.featureGroup(markerLayers[d]);
+    map.fitBounds(group.getBounds().pad(0.3));
+  }
+}
+
+// Init map when section first shown
+let mapInited=false;
+const origShowSection=showSection;
+showSection=function(id,btn){
+  origShowSection(id,btn);
+  if(id==='map-section'&&!mapInited){
+    mapInited=true;
+    setTimeout(initMap,100);
+  }
+  if(id==='map-section'&&mapInited){
+    setTimeout(()=>map.invalidateSize(),100);
+  }
+};
+</script>
+</body>
+</html>
